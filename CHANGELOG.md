@@ -7,6 +7,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- Right-click a link in a message body to copy it, or copy it without tracking parameters. Press the Menu key or Shift+F10 on a focused link for the same menu.
 - Mute the notifications of one account's Inbox from its menu in the sidebar. The mail still arrives and counts as unread.
 - Each message in an open conversation has a More Actions button on its header, opening the same menu as a right click: reply, forward, archive, move, delete, mark read or unread, and flag.
 - Sort the message list by date, sender or subject, either way round, from the button beside Filter in the list header. The choice stays for every mailbox, and server-listed views such as search and smart mailboxes keep their own order.

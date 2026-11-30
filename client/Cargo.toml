@@ -20,6 +20,7 @@ chrono.workspace = true
 # Calendar words name an event's own time zone beside the desktop's.
 chrono-tz.workspace = true
 gettext-rs.workspace = true
+percent-encoding.workspace = true
 psl.workspace = true
 pulldown-cmark.workspace = true
 serde.workspace = true

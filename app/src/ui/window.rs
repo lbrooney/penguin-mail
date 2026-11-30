@@ -66,6 +66,7 @@ mod hide_my_email;
 mod images;
 mod in_flight;
 mod invitation;
+mod link_menu;
 mod listing;
 mod loose;
 mod message_menu;
@@ -2021,6 +2022,12 @@ impl MainWindow {
             Action::MessageMenu { message_id, x, y } => {
                 self.open_message_menu(view, &message_id, x, y)
             }
+            Action::LinkMenu {
+                href,
+                message_id,
+                x,
+                y,
+            } => self.open_link_menu(view, &href, message_id.as_deref(), x, y),
             Action::Translate => self.translate_message(view),
             Action::NeverTranslate(language) => self.never_translate(language),
         }

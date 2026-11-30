@@ -8,6 +8,7 @@ pub mod diff;
 pub mod format;
 pub mod inline;
 pub mod language_names;
+pub mod link_clean;
 pub mod link_safety;
 pub mod locale_time;
 pub mod quoted;

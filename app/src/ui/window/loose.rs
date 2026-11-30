@@ -36,6 +36,9 @@ const LOOSE_ACTIONS: &[&str] = &[
     "message-forward",
     "message-export",
     "message-copy-address",
+    "link-copy",
+    "link-copy-clean",
+    "link-copy-address",
 ];
 
 /// The actions among [`LOOSE_ACTIONS`] that send something out, turned
@@ -252,6 +255,10 @@ mod tests {
                     || MESSAGE_ACTIONS.iter().any(|(n, _)| n == name),
                 "{name} is not an action"
             );
+        }
+        for link_action in ["link-copy", "link-copy-clean", "link-copy-address"] {
+            assert!(LOOSE_ACTIONS.contains(&link_action), "{link_action} missing");
+            assert!(!ANSWERING.contains(&link_action), "{link_action} does not send");
         }
         for gone in [
             "archive",

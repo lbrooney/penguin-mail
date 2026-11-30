@@ -1078,6 +1078,7 @@ mod tests {
             crate::ui::calendar::time_grid::check_clock().await;
             crate::ui::conversation::checks::metadata_preserves_disclosures().await;
             crate::ui::conversation::checks::menu_button_asks_for_the_menu().await;
+            crate::ui::conversation::checks::body_links_ask_for_the_link_menu().await;
             other
                 .await
                 .expect("another GTK task finishes during the frame check");

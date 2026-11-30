@@ -43,9 +43,15 @@ pub fn inspect(href: &str, text: &str) -> Option<Link> {
     })
 }
 
-fn site_of(url: &Url) -> Option<&str> {
-    let host = url.host_str()?;
-    Some(psl::domain_str(host).unwrap_or(host).trim_end_matches('.'))
+pub(crate) fn site_of(url: &Url) -> Option<&str> {
+    match url.domain() {
+        Some(domain) => Some(
+            psl::domain_str(domain)
+                .unwrap_or(domain)
+                .trim_end_matches('.'),
+        ),
+        None => url.host_str(),
+    }
 }
 
 fn displayed_url(text: &str) -> Option<Url> {
@@ -68,7 +74,7 @@ fn displayed_url(text: &str) -> Option<Url> {
     matches!(url.scheme(), "http" | "https").then_some(url)
 }
 
-fn hidden(c: char) -> bool {
+pub(crate) fn hidden(c: char) -> bool {
     c.is_control()
         || matches!(c, '\u{00ad}' | '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
 }
@@ -214,5 +220,17 @@ mod tests {
         assert!(!suspicious_html(
             r#"<style>a::before { content: 'https://evil.example'; }</style><a href="https://example.com">Read more</a>"#
         ));
+    }
+
+    #[test]
+    fn ip_literal_links_keep_the_full_address_as_site() {
+        assert_eq!(
+            inspect("http://192.168.0.1/status", "Router").unwrap().site,
+            "192.168.0.1"
+        );
+        assert_eq!(
+            inspect("http://[::1]:8080/status", "Local").unwrap().site,
+            "[::1]"
+        );
     }
 }

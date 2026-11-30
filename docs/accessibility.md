@@ -84,6 +84,8 @@ absent from To/Cc. These are transport header values, not verified identities.
 
 Hovering over a web or email link, or focusing it with Tab, shows its destination at the bottom-right of the reading pane. The preview is a status region for screen readers. It names the destination site before the full address and explains any signs of deception. A message with such links also has a warning above its body, outside the sender's styles. These local checks compare displayed addresses with destinations and look for disguised hosts and hidden characters. They make no network requests and do not certify that a site is safe.
 
+Pressing the Menu key or Shift+F10 on a focused link in a message body opens its link menu with Copy Link, Copy Link Without Trackers when tracking parameters are present, or Copy Address for email links.
+
 `client/src/render.rs` writes the page the WebView shows, so the message
 gets HTML accessibility: the subject is the page's only `h1` and each
 sender is a heading under it, the details panel is a real `<details>`,

@@ -280,8 +280,8 @@ impl MainWindow {
     /// Opens the menu for one message of `view`, at the point the reader
     /// asked from.
     pub(super) fn open_message_menu(
-        self: &Rc<Self>,
-        view: &Rc<ConversationView>,
+        &self,
+        view: &ConversationView,
         message_id: &str,
         x: f64,
         y: f64,
@@ -294,7 +294,7 @@ impl MainWindow {
         };
         let offers = self.offers(target.account_id);
         let model = menu_model(&message, &groups(&message, &self.mailbox_of(view), offers));
-        view.popup_message_menu(&model, x, y);
+        view.popup_menu(&model, x, y);
     }
 
     /// Runs an archive, trash or mark on one message. It reads the same
@@ -390,14 +390,9 @@ impl MainWindow {
         view: &Rc<ConversationView>,
         message_id: &str,
     ) {
-        let Some(address) = view.find(|open| message_of(open, message_id)?.sender) else {
-            return;
-        };
-        view.page.clipboard().set_text(&address);
-        self.toast(&fill(
-            &gettext("Copied {address}"),
-            &[("address", &address)],
-        ));
+        if let Some(address) = view.find(|open| message_of(open, message_id)?.sender) {
+            self.copy_address(view, &address);
+        }
     }
 
     /// What an action on one message of `view` applies to.

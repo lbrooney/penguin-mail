@@ -952,12 +952,13 @@ pub(super) static VIEW_ACTIONS: &[(&str, ViewRun)] = &[
     }),
 ];
 
-/// What one message's menu reaches. Each takes the id of the message the
-/// item was opened on, so the change lands on that message alone.
+/// What one message's or link's menu reaches. Message items carry the id
+/// of the message they change; link items carry the URL or address to copy.
 pub(super) type MessageRun = fn(&Rc<MainWindow>, &Rc<ConversationView>, &str);
 
-/// The menu a right click inside a message opens. These have no keys of
-/// their own: the menu names the message, and a key would not.
+/// The menus a right click inside a message opens (the message menu and the
+/// body link menu). These have no keys of their own: the menu names its
+/// target, and a key would not.
 pub(super) static MESSAGE_ACTIONS: &[(&str, MessageRun)] = &[
     ("message-reply", |win, view, id| {
         win.reply_to(view, ReplyKind::Reply, Some(id))
@@ -987,6 +988,13 @@ pub(super) static MESSAGE_ACTIONS: &[(&str, MessageRun)] = &[
     }),
     ("message-copy-address", |win, view, id| {
         win.copy_sender_address(view, id)
+    }),
+    ("link-copy", |win, view, url| win.copy_link(view, url)),
+    ("link-copy-clean", |win, view, url| {
+        win.copy_link_without_trackers(view, url)
+    }),
+    ("link-copy-address", |win, view, address| {
+        win.copy_address(view, address)
     }),
 ];
 

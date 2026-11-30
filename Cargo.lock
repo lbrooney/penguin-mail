@@ -2795,6 +2795,7 @@ dependencies = [
  "mailrs-domain",
  "mailrs-gmail",
  "mailrs-mime",
+ "percent-encoding",
  "psl",
  "pulldown-cmark",
  "serde",

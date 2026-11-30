@@ -3,10 +3,10 @@
 //! Page JavaScript is off (`enable-javascript-markup` is false), so email
 //! cannot run scripts. The app still runs a few tiny scripts of its own
 //! through the WebKit API: collapsing a message, scrolling to one,
-//! [`MENU_SCRIPT`], which asks for the menu of the message under the
-//! pointer, [`READY_SCRIPT`], which says the page is parsed, and
-//! [`PATCH_SCRIPT`], which replaces the articles a change touched. Finding
-//! text is WebKit's own, through [`FindBar`].
+//! [`MENU_SCRIPT`] and [`LINK_MENU_SCRIPT`], which ask for the menu of
+//! the message or link under the pointer, [`READY_SCRIPT`], which says
+//! the page is parsed, and [`PATCH_SCRIPT`], which replaces the articles
+//! a change touched. Finding text is WebKit's own, through [`FindBar`].
 //!
 //! The pictures an HTML body names by `cid:` never enter the page. It asks
 //! for each at an address of the `mailrs-cid` scheme, which every view in
@@ -108,6 +108,13 @@ pub enum Action {
         x: f64,
         y: f64,
     },
+    /// The menu for one link inside a message body.
+    LinkMenu {
+        href: String,
+        message_id: Option<String>,
+        x: f64,
+        y: f64,
+    },
     /// The translation card's button: translate the open message, or turn
     /// the translation it already has over.
     Translate,
@@ -130,7 +137,9 @@ pub enum Action {
 /// The `.menu` button on each message's header asks the same way.
 ///
 /// A right click over selected words keeps WebKit's own menu, so Copy
-/// still works on a quotation the reader picked out.
+/// still works on a quotation the reader picked out. A right click or
+/// Menu key over a web or `mailto:` link inside a message body is handled
+/// first by [`LINK_MENU_SCRIPT`].
 const MENU_SCRIPT: &str = r#"(function () {
   var asked = 0;
   var ask = function (article, x, y) {
@@ -146,7 +155,15 @@ const MENU_SCRIPT: &str = r#"(function () {
     return node && node.closest ? node.closest('.message') : null;
   };
   document.addEventListener('contextmenu', function (event) {
-    if (String(window.getSelection())) return;
+    var path = event.composedPath();
+    var selected = window.mailrsHasSelection
+      ? window.mailrsHasSelection(path)
+      : Boolean(String(window.getSelection()));
+    if (selected) return;
+    if (window.mailrsLinkMenuContext && window.mailrsLinkMenuContext(event, path)) {
+      event.preventDefault();
+      return;
+    }
     var article = messageAt(event.target);
     if (!article) return;
     event.preventDefault();
@@ -162,6 +179,7 @@ const MENU_SCRIPT: &str = r#"(function () {
     ask(messageAt(button), box.right, box.bottom + 2);
   });
   window.mailrsMenuKey = function () {
+    if (window.mailrsLinkMenuKey && window.mailrsLinkMenuKey()) return;
     var article = messageAt(document.activeElement) ||
       document.querySelector('.message.expanded');
     if (!article) return;
@@ -169,6 +187,8 @@ const MENU_SCRIPT: &str = r#"(function () {
     ask(article, box.left + 16, box.top + 16);
   };
 })()"#;
+
+const LINK_MENU_SCRIPT: &str = include_str!("conversation/link_menu.js");
 
 /// Tells the view the page is parsed, with the number of the load it came
 /// from, so a patch meant for it is not run against the page before. It
@@ -452,7 +472,7 @@ impl ConversationView {
                 }
             })
         };
-        for script in [MENU_SCRIPT, READY_SCRIPT] {
+        for script in [LINK_MENU_SCRIPT, MENU_SCRIPT, READY_SCRIPT] {
             webview.add_script(script);
         }
         super::link_preview::attach(&webview);
@@ -860,6 +880,37 @@ impl ConversationView {
             }
         });
         let weak = Rc::downgrade(&view);
+        let actions = Rc::clone(&on_action);
+        view.webview.on_message("mailrsLinkMenu", move |value| {
+            #[derive(serde::Deserialize)]
+            struct LinkRequest<'a> {
+                load: &'a str,
+                href: String,
+                #[serde(rename = "messageId")]
+                message_id: Option<String>,
+                x: f64,
+                y: f64,
+            }
+            let (Some(view), Ok(req)) =
+                (weak.upgrade(), serde_json::from_str::<LinkRequest>(value))
+            else {
+                return;
+            };
+            if req.load.parse::<u64>().ok() != Some(view.loads.get())
+                || view.showing_many()
+                || view.read(|_| ()).is_none()
+            {
+                return;
+            }
+            let message_id = req.message_id.filter(|id| !id.is_empty());
+            actions(Action::LinkMenu {
+                href: req.href,
+                message_id,
+                x: req.x,
+                y: req.y,
+            });
+        });
+        let weak = Rc::downgrade(&view);
         view.webview.on_loaded(move || {
             let Some(view) = weak.upgrade() else { return };
             // The pictures above the message have come in by now and may
@@ -1007,10 +1058,12 @@ impl ConversationView {
             .insert(3, Some(&filing.menu_item()), Some("win.label"));
     }
 
-    /// Opens `model` as the menu for one message, at the point the reader
-    /// asked from. The page measures in CSS pixels and the widget in its
-    /// own, so the zoom level stands between the two.
-    pub fn popup_message_menu(&self, model: &gio::Menu, x: f64, y: f64) {
+    /// Opens `model` as a context menu over the page (for one message or one
+    /// body link), at the point the reader asked from. The page measures in
+    /// CSS pixels and the widget in its own, so the zoom level stands between
+    /// the two.
+    pub fn popup_menu(&self, model: &gio::Menu, x: f64, y: f64) {
+        super::link_preview::clear(&self.webview);
         let zoom = self.webview.zoom();
         let at = ((x * zoom) as i32, (y * zoom) as i32);
         self.menu_at.set(at);
